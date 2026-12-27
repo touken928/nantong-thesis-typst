@@ -112,17 +112,18 @@ typst compile --input show-toc=false --input show-appendix=false main.typ main.p
 
 模板优先使用学校官方要求的 Windows 字体，未安装时按平台自动回退到对应的 macOS／Linux 开源字体：
 
-| 用途 | 官方字体（Windows） | macOS 回退字体 | Linux 开源回退字体 |
+| 用途 | 官方字体（Windows） | macOS 回退字体 | Linux 开源回退字体（Fandol） |
 | --- | --- | --- | --- |
 | 西文 | Times New Roman | Times New Roman | Liberation Serif |
-| 宋体 | SimSun | Songti SC | Noto Serif CJK SC |
-| 黑体 | SimHei | Heiti SC | Noto Sans CJK SC |
-| 楷体 | KaiTi | Kaiti SC | AR PL UKai CN |
+| 宋体 | SimSun | Songti SC | FandolSong |
+| 黑体 | SimHei | Heiti SC | FandolHei |
+| 楷体 | KaiTi | Kaiti SC | FandolKai |
 
-macOS 与 Linux 回退字体仅用于无官方字体环境下的本地预览与 CI 构建，不代表学校官方认可。Ubuntu／Debian 可通过以下命令安装开源回退字体：
+macOS 与 Linux 回退字体（CTeX／TeX Live 默认开源学术字体套装 **Fandol** + **Liberation Serif**）仅用于无官方字体环境下的本地预览与 CI 构建，不代表学校官方认可。Ubuntu／Debian 可通过以下方式安装并在编译时指定字体路径：
 
 ```bash
-sudo apt-get install fonts-liberation fonts-noto-cjk fonts-arphic-ukai
+sudo apt-get install fonts-liberation texlive-lang-chinese
+typst compile --font-path /usr/share/texlive/texmf-dist/fonts/opentype/public/fandol --input ntu-platform=linux main.typ main.pdf
 ```
 
 运行 `typst fonts` 可检查系统可用字体。如需消除自动回退时的“未找到官方字体”警告，可显式指定平台：

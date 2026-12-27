@@ -20,9 +20,9 @@
     else { (official, mac, linux) }
   ),
 )
-#let song = _fonts("SimSun", "Songti SC", "Noto Serif CJK SC")
-#let hei = _fonts("SimHei", "Heiti SC", "Noto Sans CJK SC")
-#let kai = _fonts("KaiTi", "Kaiti SC", "AR PL UKai CN")
+#let song = _fonts("SimSun", "Songti SC", "FandolSong")
+#let hei = _fonts("SimHei", "Heiti SC", "FandolHei")
+#let kai = _fonts("KaiTi", "Kaiti SC", "FandolKai")
 
 // 官方 Word 模板文档网格为 15.6pt（linePitch = 312 twips）：
 // 1.5 倍行距 = 23.4pt，0.5 行段间距 = 7.8pt，2 倍行距 = 31.2pt，参考文献固定行距 = 19pt。

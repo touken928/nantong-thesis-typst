@@ -32,7 +32,9 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            fonts-liberation fonts-noto-cjk fonts-arphic-ukai
+            fonts-liberation texlive-lang-chinese
+          echo "TYPST_FONT_PATHS=/usr/share/texlive/texmf-dist/fonts/opentype/public/fandol" >> "$GITHUB_ENV"
+
           gh release download "v${TYPST_VERSION}" --repo typst/typst \
             --pattern typst-x86_64-unknown-linux-musl.tar.xz --dir "$RUNNER_TEMP"
           printf '%s  %s\n' "$TYPST_SHA256" "$RUNNER_TEMP/typst-x86_64-unknown-linux-musl.tar.xz" \
@@ -44,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           fonts="$(typst fonts)"
-          for family in 'Liberation Serif' 'Noto Serif CJK SC' 'Noto Sans CJK SC' 'AR PL UKai CN'; do
+          for family in 'Liberation Serif' 'FandolSong' 'FandolHei' 'FandolKai'; do
             if ! grep -Fxq "$family" <<< "$fonts"; then
               echo "::error::缺少字体：$family"
               exit 1
@@ -95,7 +97,7 @@ jobs:
 
           源码：[\`${short_sha}\`](https://github.com/${GH_REPO}/commit/${GITHUB_SHA})
 
-          Typst：${TYPST_VERSION}；运行环境：Ubuntu Linux 开源字体。
+          Typst：${TYPST_VERSION}；运行环境：Ubuntu Linux（Liberation Serif + Fandol 字体）。
 
           - \`main.pdf\` SHA-256：\`${new_sha}\`
           EOF

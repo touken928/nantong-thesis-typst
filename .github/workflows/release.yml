@@ -1,4 +1,4 @@
-name: Build and release PDFs
+name: Build and release PDF
 
 on:
   push:
@@ -9,42 +9,99 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-pdfs
+  group: release-pdf
   cancel-in-progress: false
 
 jobs:
   release:
     if: github.ref == 'refs/heads/main'
-    runs-on: macos-15
-    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       TYPST_VERSION: 0.15.1
-      TYPST_SHA256: 48f62ed034aa3a7978309579ac6ca00045e2ef0da73114e8af27cfd8e74dc05a
+      TYPST_SHA256: a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c
     steps:
       - uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
 
-      - name: Install Typst
-        shell: bash
+      - name: Install Typst and fonts
         run: |
           set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            fonts-liberation fonts-noto-cjk fonts-arphic-ukai
           gh release download "v${TYPST_VERSION}" --repo typst/typst \
-            --pattern typst-aarch64-apple-darwin.tar.xz --dir "$RUNNER_TEMP"
-          printf '%s  %s\n' "$TYPST_SHA256" "$RUNNER_TEMP/typst-aarch64-apple-darwin.tar.xz" \
-            | shasum -a 256 -c -
-          tar -xJf "$RUNNER_TEMP/typst-aarch64-apple-darwin.tar.xz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/typst-aarch64-apple-darwin" >> "$GITHUB_PATH"
+            --pattern typst-x86_64-unknown-linux-musl.tar.xz --dir "$RUNNER_TEMP"
+          printf '%s  %s\n' "$TYPST_SHA256" "$RUNNER_TEMP/typst-x86_64-unknown-linux-musl.tar.xz" \
+            | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/typst-x86_64-unknown-linux-musl.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/typst-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
 
-      - name: Prepare macOS fonts
+      - name: Build thesis PDF
         run: |
-          swift .github/scripts/fonts.swift "$RUNNER_TEMP/ci-fonts"
-          echo "TYPST_FONT_PATHS=$RUNNER_TEMP/ci-fonts" >> "$GITHUB_ENV"
+          set -euo pipefail
+          fonts="$(typst fonts)"
+          for family in 'Liberation Serif' 'Noto Serif CJK SC' 'Noto Sans CJK SC' 'AR PL UKai CN'; do
+            if ! grep -Fxq "$family" <<< "$fonts"; then
+              echo "::error::缺少字体：$family"
+              exit 1
+            fi
+          done
 
-      - name: Build PDFs
-        run: bash .github/scripts/build.sh
+          mkdir -p dist
+          diagnostics="$(mktemp)"
+          trap 'rm -f "$diagnostics"' EXIT
+          if ! typst compile --creation-timestamp 0 --input ntu-platform=linux --input kind=thesis \
+            main.typ dist/main.pdf 2> "$diagnostics"; then
+            cat "$diagnostics" >&2
+            exit 1
+          fi
+          if [[ -s "$diagnostics" ]]; then
+            cat "$diagnostics" >&2
+            echo '::error::编译存在警告，停止发布。'
+            exit 1
+          fi
 
-      - name: Compare and publish changed PDFs
-        run: python3 .github/scripts/release.py
+      - name: Publish changed PDF
+        run: |
+          set -euo pipefail
+          head_sha="$(gh api "repos/$GH_REPO/commits/main" --jq .sha)"
+          if [[ "$GITHUB_SHA" != "$head_sha" ]]; then
+            echo "提交已被新的 main 提交替代，跳过发布。" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          new_sha="$(sha256sum dist/main.pdf | awk '{print $1}')"
+          prev_tag="$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name 2>/dev/null || true)"
+          if [[ -n "$prev_tag" ]]; then
+            prev_dir="$(mktemp -d)"
+            trap 'rm -rf "$prev_dir"' EXIT
+            if gh release download "$prev_tag" --pattern main.pdf --dir "$prev_dir" 2>/dev/null; then
+              old_sha="$(sha256sum "$prev_dir/main.pdf" | awk '{print $1}')"
+              if [[ "$old_sha" == "$new_sha" ]]; then
+                echo "毕业论文 PDF 与最新 Release 相同，跳过发布。" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            fi
+          fi
+
+          short_sha="${GITHUB_SHA:0:12}"
+          tag="pdf-${short_sha}-${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          notes=$(cat <<EOF
+          自动构建的本科毕业论文示例。
+
+          源码：[\`${short_sha}\`](https://github.com/${GH_REPO}/commit/${GITHUB_SHA})
+
+          Typst：${TYPST_VERSION}；运行环境：Ubuntu Linux 开源字体。
+
+          - \`main.pdf\` SHA-256：\`${new_sha}\`
+          EOF
+          )
+          gh release create "$tag" --target "$GITHUB_SHA" --draft \
+            --title "PDF 示例 · ${short_sha}" --notes "$notes"
+          gh release upload "$tag" dist/main.pdf
+          gh release edit "$tag" --draft=false --latest
+          echo "已发布新的 [PDF Release](https://github.com/${GH_REPO}/releases/tag/${tag})。" >> "$GITHUB_STEP_SUMMARY"

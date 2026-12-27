@@ -172,13 +172,13 @@
       </else>
     </choose>
   </macro>
-  <!-- 文献载体标识 -->
+  <!-- 文献载体标识：仅纯电子资源自动追加 OL，常规期刊/会议/专著/学位论文保持 [J]/[C]/[M]/[D] -->
   <macro name="medium-id">
     <choose>
       <if variable="medium">
         <text variable="medium"/>
       </if>
-      <else-if variable="URL DOI" match="any">
+      <else-if type="dataset post post-weblog software webpage" match="any">
         <text value="OL"/>
       </else-if>
     </choose>
@@ -392,6 +392,7 @@
         <else-if type="dataset post post-weblog software webpage" match="any">
           <!-- 4.6 电子资源 -->
           <text macro="title"/>
+          <text macro="access"/>
           <text macro="publisher"/>
         </else-if>
         <else-if type="paper-conference">
@@ -428,7 +429,6 @@
           <text macro="publisher"/>
         </else>
       </choose>
-      <text macro="access"/>
     </group>
   </macro>
   <citation collapse="citation-number" after-collapse-delimiter=",">

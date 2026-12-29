@@ -97,6 +97,7 @@
 #let _reset-chapter-counters() = {
   counter(figure.where(kind: image)).update(0)
   counter(figure.where(kind: table)).update(0)
+  counter(figure.where(kind: raw)).update(0)
   counter(math.equation).update(0)
 }
 
@@ -111,7 +112,7 @@
   body
 })
 
-/// 附录（另起一页，重置图表与公式计数并以 A/B/... 编号，纳入目录）。
+/// 附录（另起一页，重置图表、代码与公式计数并以 A/B/... 编号，纳入目录）。
 #let appendix(title: none, body) = when-section("appendix", {
   _appendix-counter.step()
   context _appendix-prefix.update(numbering("A", .._appendix-counter.get()))
@@ -387,18 +388,41 @@
 
   show ref: _render-ref
   show cite: it => if sections.references { it + "\u{2060}" } else { [] }
-  show raw: set text(font: song, size: 12pt, fallback: false)
   show math.equation.where(block: true): set block(above: 10pt, below: 10pt)
+
+  // 代码块按源文件行编号，折行不另计。
+  show raw: set text(font: ("DejaVu Sans Mono", ..song), size: 0.9em, cjk-latin-spacing: none)
+  show raw.where(block: true): it => {
+    set text(size: 10.5pt, .._line-box(1em))
+    set par(.._small-par, justify: false)
+    show regex("\S{32}"): token => token + box([]) // 允许长标识符折行
+    block(
+      spacing: 10pt, inset: (x: 10pt, y: 8pt), fill: white, stroke: 0.5pt,
+      grid(
+        columns: (auto, 1fr), align: (right, left),
+        column-gutter: 1em, row-gutter: _small-par.leading,
+        ..it.lines.map(row => (str(row.number), row.body)).flatten(),
+      ),
+    )
+  }
+
+  // 代码清单：标题置顶，按章独立编号，允许跨页。
+  show figure.where(kind: raw): set figure(supplement: [代码], numbering: _scoped-numbering)
+  show figure.where(kind: raw): set figure.caption(position: top)
+  show figure.where(kind: raw): set block(spacing: 10pt, breakable: true)
 
   // 插图：五号宋体居中，图题位于图下方，图号与图题空一格。
   show figure.where(kind: image): set figure(supplement: [图], numbering: _scoped-numbering)
   show figure.where(kind: image): set block(above: 10pt, below: 10pt)
   show figure.where(kind: image): set text(.._small-text)
   show figure.where(kind: image): set par(.._small-par)
+
+  // 插图和代码清单共用题注格式。
   show figure.caption: it => {
     set text(.._small-text)
     set par(.._small-par, justify: false)
-    align(center)[图#it.counter.display(it.numbering)#h(0.5em)#it.body]
+    let prefix = if it.numbering != none [#it.supplement#it.counter.display(it.numbering)#h(0.5em)]
+    align(center)[#prefix#it.body]
   }
 
   // 表格：默认三线表，表题位于表上方居中，长表自动跨页并重复表头与底线。

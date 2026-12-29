@@ -64,7 +64,7 @@ $ overline(q) = 1 / N sum_(i=1)^N q_i $ <eq-mean>
 
 == 实验汇总
 
-由 `data/measurements.csv` 中 #samples.len() 条演示记录计算的汇总结果见@tab-summary。#when-section("appendix")[完整样本记录见@tab-records。]
+@tab-summary 汇总了 `data/measurements.csv` 中 #samples.len() 条记录的平均质量分数。#when-section("appendix")[附录列出了完整样本记录（@tab-records）和均值计算程序（@code-mean）。]
 
 #figure(
   table(
@@ -88,7 +88,7 @@ $ overline(q) = 1 / N sum_(i=1)^N q_i $ <eq-mean>
   感谢指导教师在选题与论文撰写过程中给予的悉心指导，感谢提供帮助的各位老师与同学。
 ]
 
-#appendix(title: "完整样本记录")[
+#appendix(title: "完整样本记录与均值计算程序")[
   #figure(
     table(
       columns: (1fr, 1fr, 1fr, 1fr, 1.4fr),
@@ -98,4 +98,21 @@ $ overline(q) = 1 / N sum_(i=1)^N q_i $ <eq-mean>
     ),
     caption: [完整样本记录（演示数据）],
   ) <tab-records>
+
+  #figure(
+    ```python
+    import csv
+    from statistics import mean
+
+    path = "data/measurements.csv"
+    with open(path, encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+
+    # 按表中各方案的顺序输出平均质量分数
+    for key in ("baseline_score", "gabor_score", "adaptive_score"):
+        score = mean(float(row[key]) for row in rows)
+        print(f"{key}: {score:.3f}")
+    ```,
+    caption: [各方案平均质量分数的计算],
+  ) <code-mean>
 ]

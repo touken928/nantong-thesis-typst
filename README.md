@@ -108,6 +108,28 @@ typst compile --input show-toc=false --input show-appendix=false main.typ main.p
 - **参考文献**：在 `refs.bib` 中维护文献条目（外文专著版次可写为 `edition = {2nd ed.}`，中文写为 `edition = {2}`），正文用 `@key` 引用，在文末保留 `#bibliography("refs.bib")` 即可。关闭 `references` 后，文献角标与文献表自动隐藏且已有 `@key` 不会报错。
 - **致谢与附录**：分别使用 `#acknowledgement[...]` 与 `#appendix(title: "标题")[...]`（`title` 可省略）。关闭附录时，可用 `when-section("appendix", otherwise: [...])[...]` 避免正文中的附录引用悬空。
 
+### 代码块
+
+在正文中用单反引号标记变量名或文件路径。独立代码块直接用三反引号包围，标注语言即可启用 Typst 的语法高亮。西文使用 Typst 内置的 DejaVu Sans Mono 等宽字体，中文注释沿用宋体。
+
+代码块采用五号字、纯白背景和四边 0.5 pt 黑色边框。左侧行号从 1 开始，空行计数，自动折行不增加行号，跨页时连续编号。学校 Word 模板建议将设计验证用的源程序放在附录，代码块样式由本模板提供。
+
+需要标题和交叉引用时，用 `#figure` 包住代码块。代码与图表独立计数，正文中显示为“代码 2.1”，附录中显示为“代码 A.1”。只保留标题时可设置 `numbering: none` 并去掉标签和引用。
+
+````typst
+均值计算方法见@code-mean。
+
+#figure(
+  ```python
+  def mean_score(scores):
+      return sum(scores) / len(scores)
+  ```,
+  caption: [计算平均质量分数],
+) <code-mean>
+````
+
+也可将上例中的三反引号代码块替换为 `raw(read("data/mean.py"), lang: "python", block: true)`，直接排版已有的源文件。
+
 ## 字体配置
 
 模板优先使用学校官方要求的 Windows 字体，未安装时按平台自动回退到对应的 macOS／Linux 开源字体：
